@@ -4,6 +4,26 @@ All notable changes to OrdCloud are documented in this file.
 
 The project follows a simple release-oriented changelog while the application is still under active development.
 
+## [0.9.0] — 2026-08-23
+
+### Added
+
+- Atomic file-copy workflow: files are copied to a temporary file and only become visible at the final destination after a successful copy.
+- Automatic temporary-file cleanup when a copy operation fails.
+- Additional automated tests for atomic copy behavior, cleanup, invalid names and temporary-file collisions.
+
+### Improved
+
+- Destination preparation for copy and move operations is centralized in one storage-layer helper.
+- Item-name validation is centralized instead of being duplicated across folder creation and rename operations.
+- Destination symlink checks are stricter before storage mutations.
+- README preview now uses `screenshots/1.png` directly.
+- Release version updated to `0.9.0`.
+
+### Removed
+
+- Obsolete `screenshots/current.png` preview file.
+
 ## [0.8.0] — 2026-08-23
 
 ### Added
