@@ -3,7 +3,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 
 APP_NAME = "OrdCloud"
-APP_VERSION = "0.7.0"
+APP_VERSION = "0.8.0"
 
 RESOURCES_DIR = BASE_DIR / "resources"
 ICONS_DIR = RESOURCES_DIR / "icons"
@@ -21,6 +21,8 @@ MIN_WINDOW_HEIGHT = 760
 MAX_STORAGE_GB = 5
 MAX_STORAGE_BYTES = MAX_STORAGE_GB * 1024 * 1024 * 1024
 
+# Application directories are created at startup so a fresh clone can run
+# without manually preparing an empty data/resources structure.
 for directory in (RESOURCES_DIR, ICONS_DIR, IMAGES_DIR, DATA_DIR, STORAGE_DIR):
     directory.mkdir(parents=True, exist_ok=True)
 
