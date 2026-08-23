@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import shutil
 import time
 
@@ -14,6 +15,13 @@ class StorageManager:
         self.root.mkdir(parents=True, exist_ok=True)
         self._snapshot = None
         self._snapshot_at = 0.0
+
+    @staticmethod
+    def _validate_item_name(name: str, *, label: str) -> str:
+        name = name.strip()
+        if not name or Path(name).name != name or name in {".", ".."}:
+            raise ValueError(f"Invalid {label} name")
+        return name
 
     def resolve(self, relative_path=""):
         """Resolve a path while keeping it strictly inside storage.
@@ -41,6 +49,15 @@ class StorageManager:
     def _reject_symlink(path: Path) -> None:
         if path.is_symlink():
             raise ValueError("Symbolic links are not supported")
+
+    def _prepare_destination(self, destination) -> Path:
+        destination = self.resolve(destination)
+        self._reject_symlink(destination)
+        self._reject_symlink(destination.parent)
+        if destination.exists():
+            raise FileExistsError(destination)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        return destination
 
     def invalidate_stats(self):
         self._snapshot = None
@@ -112,9 +129,7 @@ class StorageManager:
         return size >= 0 and self.get_size() + size <= self.max_bytes
 
     def create_folder(self, parent="", name="New Folder"):
-        name = name.strip()
-        if not name or Path(name).name != name or name in {".", ".."}:
-            raise ValueError("Invalid folder name")
+        name = self._validate_item_name(name, label="folder")
         parent_path = self.resolve(parent) if parent else self.root
         self._reject_symlink(parent_path)
         if not parent_path.is_dir():
@@ -141,9 +156,7 @@ class StorageManager:
         self.invalidate_stats()
 
     def rename(self, relative_path, new_name):
-        new_name = new_name.strip()
-        if not new_name or Path(new_name).name != new_name or new_name in {".", ".."}:
-            raise ValueError("Invalid name")
+        new_name = self._validate_item_name(new_name, label="item")
         raw = self._raw_path(relative_path)
         self._reject_symlink(raw)
         target = self.resolve(relative_path)
@@ -166,16 +179,25 @@ class StorageManager:
         source = source.resolve()
         if not source.is_file():
             raise FileNotFoundError(source)
-        destination = self.resolve(destination)
-        self._reject_symlink(destination)
+
+        destination = self._prepare_destination(destination)
         if destination == source:
             raise ValueError("Source and destination are identical")
-        if destination.exists():
-            raise FileExistsError(destination)
         if not self.can_add(source.stat().st_size):
             raise OSError("Storage limit exceeded")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, destination)
+
+        temporary = destination.with_name(f".{destination.name}.ordcloud.tmp")
+        if temporary.exists() or temporary.is_symlink():
+            raise FileExistsError(temporary)
+
+        try:
+            shutil.copy2(source, temporary)
+            os.replace(temporary, destination)
+        except Exception:
+            if temporary.exists() or temporary.is_symlink():
+                temporary.unlink(missing_ok=True)
+            raise
+
         self.invalidate_stats()
         return destination
 
@@ -186,12 +208,10 @@ class StorageManager:
         source = source.resolve()
         if not source.is_file():
             raise FileNotFoundError(source)
-        destination = self.resolve(destination)
-        self._reject_symlink(destination)
+
+        destination = self._prepare_destination(destination)
         if destination == source:
             raise ValueError("Source and destination are identical")
-        if destination.exists():
-            raise FileExistsError(destination)
         try:
             source.relative_to(self.root)
             source_inside_storage = True
@@ -199,7 +219,7 @@ class StorageManager:
             source_inside_storage = False
         if not source_inside_storage and not self.can_add(source.stat().st_size):
             raise OSError("Storage limit exceeded")
-        destination.parent.mkdir(parents=True, exist_ok=True)
+
         shutil.move(str(source), str(destination))
         self.invalidate_stats()
         return destination
