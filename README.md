@@ -6,7 +6,7 @@
 
 OrdCloud is a desktop file manager designed to feel like a modern cloud drive while keeping files **local and private**. It combines a dark cloud-style interface with real filesystem operations, a sandboxed storage area, search, favorites, recent files, drag & drop, keyboard shortcuts and cached storage analytics.
 
-**Current release:** `0.8.0`  
+**Current release:** `0.9.0`  
 **Platform:** Windows  
 **Language:** Russian  
 **Architecture:** local-first desktop application
@@ -15,13 +15,11 @@ OrdCloud is a desktop file manager designed to feel like a modern cloud drive wh
 
 ## 👀 Preview
 
-You do not need to clone the project blindly — this is how the current OrdCloud interface looks:
+You do not need to clone the project blindly — this is how OrdCloud looks:
 
-![OrdCloud current interface](screenshots/current.png)
+![OrdCloud interface](screenshots/1.png)
 
-The original visual reference is also kept in [`screenshots/1.png`](screenshots/1.png).
-
-> The screenshot is a real project capture stored in the repository. The application itself performs real local filesystem operations; the image is not a mock web page.
+> The screenshot is stored directly in the repository. The application itself performs real local filesystem operations; the image is not a mock web page.
 
 ---
 
@@ -60,6 +58,17 @@ The original visual reference is also kept in [`screenshots/1.png`](screenshots/
 - Short-lived shared filesystem snapshots to avoid unnecessary rescans
 - Automatic statistics-cache invalidation after mutating operations
 
+### 🛡️ Safer storage operations
+
+- Sandboxed paths that cannot escape `data/storage`
+- Storage-root deletion and renaming are blocked
+- Invalid and path-traversal names are rejected
+- Symlinks are rejected for storage mutations and accounting/search
+- Existing destinations are never silently overwritten
+- Storage quota is checked before external files are added
+- File copies use a temporary file and atomic final replacement
+- Failed copy operations clean up their temporary file instead of leaving partial data behind
+
 ### 🖥️ Desktop UX
 
 - Dark cloud-drive inspired interface
@@ -76,18 +85,14 @@ The original visual reference is also kept in [`screenshots/1.png`](screenshots/
 
 ---
 
-## 🛡️ Safety and privacy
+## 🛡️ Privacy
 
 OrdCloud is intentionally **local-first**.
 
 - No account is required.
 - No cloud API or external server is required.
 - Application-managed files stay inside the local `data/storage` sandbox.
-- Storage-root deletion and renaming are blocked.
-- Invalid and path-traversal names are rejected.
-- Symlinks are not accepted for storage operations or storage accounting/search.
-- Existing copy destinations are rejected instead of silently overwritten.
-- The storage quota is checked before new external data is copied into the sandbox.
+- No internet synchronization is performed.
 - Task-like filesystem work such as search runs outside the Qt UI thread where appropriate.
 - Unexpected uncaught GUI errors are shown to the user and the full traceback remains available in the console for debugging.
 
@@ -125,7 +130,7 @@ OrdCloud uses a small modular architecture rather than placing all application l
 
 - `ui/` — PySide6 widgets and presentation logic.
 - `modules/ui_actions.py` — user actions and application workflows.
-- `modules/storage.py` — sandboxed filesystem operations and statistics.
+- `modules/storage.py` — sandboxed filesystem operations, quotas and statistics.
 - `modules/search_worker.py` — asynchronous recursive search.
 - `modules/settings.py`, `favorites.py`, `recent.py` — local application state.
 - `tests/` — automated checks for storage behavior.
@@ -173,6 +178,12 @@ If you already cloned OrdCloud before:
 cd "C:\Users\Localroot\Desktop\Projects\OrdCloud"
 git status
 git pull --ff-only origin main
+```
+
+Then run the application again:
+
+```powershell
+.venv\Scripts\python.exe main.py
 ```
 
 If `git status` shows your own uncommitted changes, do not blindly pull over them. Commit, stash or inspect those changes first.
@@ -263,8 +274,7 @@ OrdCloud/
 │   ├── icons/
 │   └── style.qss
 ├── screenshots/
-│   ├── 1.png
-│   └── current.png
+│   └── 1.png
 └── tests/
 ```
 
@@ -284,6 +294,7 @@ OrdCloud/
 - [x] Keyboard shortcuts
 - [x] Automated tests and CI
 - [x] Release documentation and visible project preview
+- [x] Hardened copy workflow with temporary-file cleanup
 
 ### v2.0 — Cloud edition
 
