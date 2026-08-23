@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from modules.storage import StorageManager
 
@@ -68,6 +69,25 @@ class StorageManagerTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.storage.copy_file(source, "copy.txt")
 
+    def test_copy_file_is_written_atomically_and_preserves_metadata(self):
+        source = self.root / "source.txt"
+        source.write_text("hello", encoding="utf-8")
+        copied = self.storage.copy_file(source, "nested/copy.txt")
+        self.assertEqual(copied.read_text(encoding="utf-8"), "hello")
+        self.assertFalse((copied.parent / ".copy.txt.ordcloud.tmp").exists())
+
+    def test_failed_copy_does_not_leave_temporary_file(self):
+        source = self.root / "source.txt"
+        source.write_text("hello", encoding="utf-8")
+        temporary = self.root / ".copy.txt.ordcloud.tmp"
+
+        with patch("modules.storage.shutil.copy2", side_effect=OSError("copy failed")):
+            with self.assertRaises(OSError):
+                self.storage.copy_file(source, "copy.txt")
+
+        self.assertFalse((self.root / "copy.txt").exists())
+        self.assertFalse(temporary.exists())
+
     def test_move_inside_storage_does_not_require_extra_capacity(self):
         source = self.root / "source.txt"
         source.write_bytes(b"x" * 1024)
@@ -85,6 +105,18 @@ class StorageManagerTests(unittest.TestCase):
         self.storage.create_folder("", "Good")
         with self.assertRaises(ValueError):
             self.storage.rename("Good", "../bad")
+        with self.assertRaises(ValueError):
+            self.storage.create_folder("", "   ")
+        with self.assertRaises(ValueError):
+            self.storage.rename("Good", "..")
+
+    def test_temporary_destination_collision_is_rejected(self):
+        source = self.root / "source.txt"
+        source.write_text("hello", encoding="utf-8")
+        temporary = self.root / ".copy.txt.ordcloud.tmp"
+        temporary.write_text("busy", encoding="utf-8")
+        with self.assertRaises(FileExistsError):
+            self.storage.copy_file(source, "copy.txt")
 
     def test_symlinks_are_never_followed_by_mutations(self):
         target = Path(self.temp_dir.name) / "outside.txt"
