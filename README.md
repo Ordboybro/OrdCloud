@@ -4,74 +4,131 @@
 
 [![CI](https://github.com/Ordboybro/OrdCloud/actions/workflows/ci.yml/badge.svg)](https://github.com/Ordboybro/OrdCloud/actions/workflows/ci.yml)
 
-OrdCloud is a desktop file manager designed to feel like a modern cloud drive while keeping files **local and private**. It combines a dark, cloud-style interface with real filesystem operations, a sandboxed storage area, search, favorites, recent files, drag & drop, keyboard shortcuts and cached storage analytics.
+OrdCloud is a desktop file manager designed to feel like a modern cloud drive while keeping files **local and private**. It combines a dark cloud-style interface with real filesystem operations, a sandboxed storage area, search, favorites, recent files, drag & drop, keyboard shortcuts and cached storage analytics.
 
-**Current release:** `0.7.0`  
+**Current release:** `0.8.0`  
 **Platform:** Windows  
 **Language:** Russian  
 **Architecture:** local-first desktop application
 
 ---
 
-## ✨ Features
+## 👀 Preview
 
-### File management
+You do not need to clone the project blindly — this is how the current OrdCloud interface looks:
 
-- 📁 Create folders
-- ⬆️ Upload files
-- 🖱️ Drag & drop
-- 📋 Copy / paste
-- ✂️ Cut / move
-- ✏️ Rename
-- 🗑️ Delete to the Windows Recycle Bin
-- ⭐ Favorites
-- 🕘 Recent files
-- 🔎 Recursive background search
-- ↩️ Back / forward navigation
-- 🔃 Refresh
-- 📊 Storage usage and category statistics
+![OrdCloud current interface](screenshots/current.png)
 
-### Interface
+The original visual reference is also kept in [`screenshots/1.png`](screenshots/1.png).
 
-- Dark cloud-drive inspired dashboard
-- Sidebar navigation
-- Breadcrumb navigation
-- Quick Access cards
-- Recent files table
-- Storage analytics panel
-- Upload area
-- Context menus
-- List and compact views
-- Lightweight transitions
-- Tooltips and hover states
-- Russian UI
-
-### Safety
-
-- Files are restricted to the local `data/storage` sandbox
-- Root storage cannot be deleted or renamed
-- Invalid/path-traversal names are rejected
-- Symlinks are ignored by storage accounting/search
-- Existing copy destinations are rejected instead of silently overwritten
-- Storage quota is checked before adding data
-- Search results are protected against stale asynchronous responses
-
-### Performance
-
-- Search runs outside the UI thread
-- Search input is debounced
-- Filesystem statistics use a shared short-lived snapshot
-- Mutating operations invalidate the statistics cache
-- UI refreshes are kept local where possible
+> The screenshot is a real project capture stored in the repository. The application itself performs real local filesystem operations; the image is not a mock web page.
 
 ---
 
-## 🖼️ Screenshots
+## ✨ What OrdCloud can do
 
-The repository contains the design reference and the latest application capture:
+### 📁 File management
 
-- `screenshots/1.png` — target/reference design
-- `screenshots/current.png` — latest local build
+- Create folders
+- Upload files
+- Drag & drop files into the application
+- Copy / paste
+- Cut / move
+- Rename files and folders
+- Delete through the Windows Recycle Bin
+- Open files with the system default application
+- Add and remove favorites
+- Track recent files
+- Navigate backward and forward
+- Refresh the current view
+
+### 🔎 Search and navigation
+
+- Recursive background search
+- Debounced search input
+- Stale asynchronous search results are ignored
+- Breadcrumb navigation
+- Sidebar categories for documents, images, videos, music and archives
+- List and compact views
+
+### 📊 Storage analytics
+
+- Configurable local storage quota
+- Used/free storage calculations
+- File and directory counts
+- Category statistics
+- Short-lived shared filesystem snapshots to avoid unnecessary rescans
+- Automatic statistics-cache invalidation after mutating operations
+
+### 🖥️ Desktop UX
+
+- Dark cloud-drive inspired interface
+- Dashboard with quick access
+- Recent files table
+- Storage analytics panel
+- Context menus
+- Tooltips and hover states
+- Keyboard shortcuts
+- Lightweight transitions
+- Settings dialog
+- Russian UI
+- High-DPI aware Qt setup
+
+---
+
+## 🛡️ Safety and privacy
+
+OrdCloud is intentionally **local-first**.
+
+- No account is required.
+- No cloud API or external server is required.
+- Application-managed files stay inside the local `data/storage` sandbox.
+- Storage-root deletion and renaming are blocked.
+- Invalid and path-traversal names are rejected.
+- Symlinks are not accepted for storage operations or storage accounting/search.
+- Existing copy destinations are rejected instead of silently overwritten.
+- The storage quota is checked before new external data is copied into the sandbox.
+- Task-like filesystem work such as search runs outside the Qt UI thread where appropriate.
+- Unexpected uncaught GUI errors are shown to the user and the full traceback remains available in the console for debugging.
+
+> **Important:** OrdCloud is currently a local file manager with a cloud-drive style interface. It is **not yet a real internet cloud storage service** and does not synchronize files between devices.
+
+---
+
+## 🧱 Architecture
+
+OrdCloud uses a small modular architecture rather than placing all application logic in one window class.
+
+```text
+                  ┌─────────────────┐
+                  │   PySide6 UI    │
+                  └────────┬────────┘
+                           │
+                  ┌────────▼────────┐
+                  │  MainWindow /   │
+                  │   UI Actions    │
+                  └────────┬────────┘
+                           │
+             ┌─────────────┴─────────────┐
+             │                           │
+      ┌──────▼──────┐             ┌──────▼──────┐
+      │   Storage   │             │    Search   │
+      │    layer    │             │    worker   │
+      └──────┬──────┘             └─────────────┘
+             │
+      ┌──────▼──────┐
+      │ data/storage│
+      └─────────────┘
+```
+
+### Main layers
+
+- `ui/` — PySide6 widgets and presentation logic.
+- `modules/ui_actions.py` — user actions and application workflows.
+- `modules/storage.py` — sandboxed filesystem operations and statistics.
+- `modules/search_worker.py` — asynchronous recursive search.
+- `modules/settings.py`, `favorites.py`, `recent.py` — local application state.
+- `tests/` — automated checks for storage behavior.
 
 ---
 
@@ -104,8 +161,21 @@ python main.py
 If PowerShell does not allow script activation, activation is not required:
 
 ```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe main.py
 ```
+
+### Update an existing local copy
+
+If you already cloned OrdCloud before:
+
+```powershell
+cd "C:\Users\Localroot\Desktop\Projects\OrdCloud"
+git status
+git pull --ff-only origin main
+```
+
+If `git status` shows your own uncommitted changes, do not blindly pull over them. Commit, stash or inspect those changes first.
 
 ---
 
@@ -128,81 +198,12 @@ If PowerShell does not allow script activation, activation is not required:
 
 ---
 
-## 🧱 Project structure
-
-```text
-OrdCloud/
-├── main.py
-├── config.py
-├── requirements.txt
-├── modules/
-│   ├── clipboard.py
-│   ├── favorites.py
-│   ├── file_model.py
-│   ├── recent.py
-│   ├── search_worker.py
-│   ├── settings.py
-│   ├── storage.py
-│   ├── storage_service.py
-│   └── ui_actions.py
-├── ui/
-│   ├── dashboard.py
-│   ├── explorer.py
-│   ├── file_row.py
-│   ├── file_type_icon.py
-│   ├── left_menu.py
-│   ├── main_window.py
-│   ├── navigation.py
-│   ├── right_sidebar.py
-│   ├── search_box.py
-│   ├── storage_panel.py
-│   └── top_toolbar.py
-├── resources/
-│   ├── icons/
-│   └── style.qss
-├── tests/
-│   └── test_storage.py
-└── screenshots/
-```
-
----
-
-## 🧠 Architecture
-
-OrdCloud follows a small modular architecture rather than putting all application logic into the window class.
-
-```text
-                  ┌─────────────────┐
-                  │   PySide6 UI    │
-                  └────────┬────────┘
-                           │
-                  ┌────────▼────────┐
-                  │  UI actions /   │
-                  │ application flow│
-                  └────────┬────────┘
-                           │
-             ┌─────────────┴─────────────┐
-             │                           │
-      ┌──────▼──────┐             ┌──────▼──────┐
-      │   Storage   │             │    Search   │
-      │    layer    │             │    worker   │
-      └──────┬──────┘             └─────────────┘
-             │
-      ┌──────▼──────┐
-      │ data/storage│
-      └─────────────┘
-```
-
-The application is deliberately **local-first**. There is no account, cloud API or external server required to use it.
-
----
-
 ## 🧪 Quality checks
 
 Run the compiler check:
 
 ```powershell
-python -m compileall -q main.py config.py modules ui
+python -m compileall -q main.py config.py modules ui tests
 ```
 
 Run the test suite:
@@ -219,17 +220,57 @@ python main.py
 
 GitHub Actions automatically performs the project's quality checks on relevant code changes.
 
----
-
-## 🔒 Privacy
-
-OrdCloud is local-first. Files remain inside the local application storage directory unless the user explicitly moves or copies them elsewhere.
-
-No account or cloud service is required.
+For contribution guidelines, see [`CONTRIBUTING.md`](CONTRIBUTING.md). Release history is tracked in [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
-## 📌 Roadmap
+## 📂 Project structure
+
+```text
+OrdCloud/
+├── .github/
+│   └── workflows/
+├── main.py
+├── config.py
+├── requirements.txt
+├── README.md
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── modules/
+│   ├── clipboard.py
+│   ├── favorites.py
+│   ├── file_model.py
+│   ├── file_operations.py
+│   ├── recent.py
+│   ├── search_worker.py
+│   ├── settings.py
+│   ├── storage.py
+│   ├── storage_service.py
+│   └── ui_actions.py
+├── ui/
+│   ├── dashboard.py
+│   ├── explorer.py
+│   ├── file_row.py
+│   ├── file_type_icon.py
+│   ├── left_menu.py
+│   ├── main_window.py
+│   ├── navigation.py
+│   ├── right_sidebar.py
+│   ├── status_bar.py
+│   └── top_toolbar.py
+├── resources/
+│   ├── icons/
+│   └── style.qss
+├── screenshots/
+│   ├── 1.png
+│   └── current.png
+└── tests/
+```
+
+---
+
+## 🗺️ Roadmap
 
 ### v1.0 — Desktop foundation
 
@@ -242,10 +283,11 @@ No account or cloud service is required.
 - [x] Settings
 - [x] Keyboard shortcuts
 - [x] Automated tests and CI
+- [x] Release documentation and visible project preview
 
 ### v2.0 — Cloud edition
 
-A future version can add a real backend without compromising the desktop architecture:
+The future cloud edition can add a real backend without throwing away the desktop architecture:
 
 ```text
 OrdCloud Desktop
@@ -258,13 +300,22 @@ OrdCloud Desktop
        └── Object Storage
 ```
 
-Possible future capabilities include accounts, authentication, synchronization, remote storage, sharing links and a web/mobile client.
+Possible future capabilities:
+
+- Accounts and authentication
+- Secure synchronization between devices
+- Remote object storage
+- Share links and permissions
+- Upload/download progress
+- File versioning
+- Web client
+- Mobile client
 
 ---
 
 ## 📄 License
 
-This repository is currently a personal portfolio project. A formal open-source license should be added before redistributing the software.
+OrdCloud is distributed under the MIT License. See [`LICENSE`](LICENSE).
 
 ---
 
