@@ -6,10 +6,12 @@
 
 OrdCloud is a desktop file manager designed to feel like a modern cloud drive while keeping files **local and private**. It combines a dark cloud-style interface with real filesystem operations, a sandboxed storage area, search, favorites, recent files, drag & drop, keyboard shortcuts and cached storage analytics.
 
-**Current release:** `0.9.0`  
+**Development status:** `v1.0 foundation`  
 **Platform:** Windows  
 **Language:** Russian  
 **Architecture:** local-first desktop application
+
+> There is currently no GitHub Release published for OrdCloud; the version label above describes the project stage, not a downloadable release.
 
 ---
 
