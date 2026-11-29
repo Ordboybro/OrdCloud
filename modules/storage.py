@@ -50,12 +50,16 @@ class StorageManager:
         if path.is_symlink():
             raise ValueError("Symbolic links are not supported")
 
-    def _prepare_destination(self, destination) -> Path:
+    def _prepare_destination(self, destination, *, replace_existing=False) -> Path:
+        self._reject_symlink(self._raw_path(destination))
         destination = self.resolve(destination)
         self._reject_symlink(destination)
         self._reject_symlink(destination.parent)
         if destination.exists():
-            raise FileExistsError(destination)
+            if not replace_existing:
+                raise FileExistsError(destination)
+            if not destination.is_file():
+                raise IsADirectoryError(destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
         return destination
 
@@ -172,7 +176,7 @@ class StorageManager:
         self.invalidate_stats()
         return new_path
 
-    def copy_file(self, source, destination):
+    def copy_file(self, source, destination, *, replace_existing=False):
         source = Path(source)
         if source.is_symlink():
             raise ValueError("Symbolic links are not supported")
@@ -180,10 +184,12 @@ class StorageManager:
         if not source.is_file():
             raise FileNotFoundError(source)
 
-        destination = self._prepare_destination(destination)
+        destination = self._prepare_destination(destination, replace_existing=replace_existing)
         if destination == source:
             raise ValueError("Source and destination are identical")
-        if not self.can_add(source.stat().st_size):
+        previous_size = destination.stat().st_size if destination.is_file() else 0
+        used = self.get_snapshot(force=True)["size"]
+        if used - previous_size + source.stat().st_size > self.max_bytes:
             raise OSError("Storage limit exceeded")
 
         temporary = destination.with_name(f".{destination.name}.ordcloud.tmp")
@@ -192,6 +198,9 @@ class StorageManager:
 
         try:
             shutil.copy2(source, temporary)
+            self._reject_symlink(destination)
+            if not replace_existing and destination.exists():
+                raise FileExistsError(destination)
             os.replace(temporary, destination)
         except Exception:
             if temporary.exists() or temporary.is_symlink():

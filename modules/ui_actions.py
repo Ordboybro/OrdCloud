@@ -69,7 +69,8 @@ class UIActions:
 
     @staticmethod
     def _relative(path):
-        return str(Path(path).resolve().relative_to(storage_path().resolve()))
+        relative = Path(path).resolve().relative_to(storage_path().resolve())
+        return "" if relative == Path(".") else str(relative)
 
     @staticmethod
     def _valid_name(name: str) -> bool:
@@ -126,9 +127,12 @@ class UIActions:
                     continue
 
                 destination = current / source.name
-                old_size = destination.stat().st_size if destination.is_file() else 0
-
-                if destination.exists():
+                if destination.is_symlink() or source.is_symlink():
+                    raise ValueError("Символические ссылки не поддерживаются.")
+                if destination.is_dir():
+                    raise IsADirectoryError("Нельзя заменять папку файлом.")
+                replace_existing = destination.exists()
+                if replace_existing:
                     answer = QMessageBox.question(
                         self.window,
                         "OrdCloud",
@@ -137,18 +141,12 @@ class UIActions:
                     )
                     if answer != QMessageBox.Yes:
                         continue
-                    if destination.is_dir():
-                        shutil.rmtree(destination)
-                    else:
-                        destination.unlink()
 
-                size = source.stat().st_size
-                if not storage.can_add(max(0, size - old_size)):
-                    raise OSError("Превышен лимит хранилища 5 ГБ.")
-
-                shutil.copy2(source, destination)
+                destination = storage.copy_file(
+                    source, destination, replace_existing=replace_existing
+                )
                 self.recent.add(str(destination))
-            except (OSError, PermissionError) as exc:
+            except (OSError, ValueError) as exc:
                 QMessageBox.critical(self.window, "Ошибка загрузки", f"{source.name}: {exc}")
 
         self._refresh()
