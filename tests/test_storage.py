@@ -88,6 +88,46 @@ class StorageManagerTests(unittest.TestCase):
         self.assertFalse((self.root / "copy.txt").exists())
         self.assertFalse(temporary.exists())
 
+    def test_replacing_file_uses_net_storage_growth(self):
+        target = self.root / "existing.txt"
+        target.write_bytes(b"x" * 800)
+        source = Path(self.temp_dir.name) / "replacement.txt"
+        source.write_bytes(b"y" * 900)
+        self.storage.get_snapshot()
+        self.storage.copy_file(source, "existing.txt", replace_existing=True)
+        self.assertEqual(target.read_bytes(), b"y" * 900)
+        self.assertEqual(self.storage.get_size(), 900)
+
+    def test_replacement_quota_failure_preserves_existing_file(self):
+        target = self.root / "existing.txt"
+        target.write_bytes(b"original")
+        source = Path(self.temp_dir.name) / "replacement.txt"
+        source.write_bytes(b"x" * 1025)
+        with self.assertRaises(OSError):
+            self.storage.copy_file(source, "existing.txt", replace_existing=True)
+        self.assertEqual(target.read_bytes(), b"original")
+
+    def test_replacement_copy_failure_preserves_existing_file(self):
+        target = self.root / "existing.txt"
+        target.write_bytes(b"original")
+        source = Path(self.temp_dir.name) / "replacement.txt"
+        source.write_bytes(b"replacement")
+        with patch("modules.storage.shutil.copy2", side_effect=OSError("copy failed")):
+            with self.assertRaises(OSError):
+                self.storage.copy_file(source, "existing.txt", replace_existing=True)
+        self.assertEqual(target.read_bytes(), b"original")
+        self.assertFalse((self.root / ".existing.txt.ordcloud.tmp").exists())
+
+    def test_replacement_never_removes_directory(self):
+        target = self.root / "existing.txt"
+        target.mkdir()
+        (target / "important.txt").write_bytes(b"original")
+        source = Path(self.temp_dir.name) / "replacement.txt"
+        source.write_bytes(b"replacement")
+        with self.assertRaises((IsADirectoryError, FileExistsError)):
+            self.storage.copy_file(source, "existing.txt", replace_existing=True)
+        self.assertEqual((target / "important.txt").read_bytes(), b"original")
+
     def test_move_inside_storage_does_not_require_extra_capacity(self):
         source = self.root / "source.txt"
         source.write_bytes(b"x" * 1024)
