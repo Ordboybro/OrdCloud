@@ -6,12 +6,12 @@
 
 OrdCloud is a desktop file manager designed to feel like a modern cloud drive while keeping files **local and private**. It combines a dark cloud-style interface with real filesystem operations, a sandboxed storage area, search, favorites, recent files, drag & drop, keyboard shortcuts and cached storage analytics.
 
-**Development status:** `v1.0 foundation`  
+**Project status:** Local-first desktop portfolio application  
 **Platform:** Windows  
 **Language:** Russian  
 **Architecture:** local-first desktop application
 
-> There is currently no GitHub Release published for OrdCloud; the version label above describes the project stage, not a downloadable release.
+> There is currently no GitHub Release published for OrdCloud; installation is from source.
 
 ---
 
@@ -65,8 +65,8 @@ You do not need to clone the project blindly — this is how OrdCloud looks:
 - Sandboxed paths that cannot escape `data/storage`
 - Storage-root deletion and renaming are blocked
 - Invalid and path-traversal names are rejected
-- Symlinks are rejected for storage mutations and accounting/search
-- Existing destinations are never silently overwritten
+- Storage operations include path and symlink checks; these are application-level safeguards, not an operating-system security boundary
+- Existing destinations are checked before copying or moving
 - Storage quota is checked before external files are added
 - File copies use a temporary file and atomic final replacement
 - Failed copy operations clean up their temporary file instead of leaving partial data behind
@@ -177,7 +177,7 @@ If PowerShell does not allow script activation, activation is not required:
 If you already cloned OrdCloud before:
 
 ```powershell
-cd "C:\Users\Localroot\Desktop\Projects\OrdCloud"
+# From your existing OrdCloud checkout
 git status
 git pull --ff-only origin main
 ```
@@ -282,58 +282,10 @@ OrdCloud/
 
 ---
 
-## 🗺️ Roadmap
+## Scope and limitations
 
-### v1.0 — Desktop foundation
+OrdCloud is a completed local-first desktop portfolio project. It does not provide remote object storage, multi-device synchronization, accounts or sharing. Filesystem safeguards are designed for normal local use, not isolation from hostile concurrent filesystem changes. The UI targets Windows; verify backups before moving or deleting important data.
 
-- [x] Modern cloud-drive UI
-- [x] Local sandboxed storage
-- [x] File management
-- [x] Search
-- [x] Favorites and recent files
-- [x] Storage analytics
-- [x] Settings
-- [x] Keyboard shortcuts
-- [x] Automated tests and CI
-- [x] Release documentation and visible project preview
-- [x] Hardened copy workflow with temporary-file cleanup
+## Project resources
 
-### v2.0 — Cloud edition
-
-The future cloud edition can add a real backend without throwing away the desktop architecture:
-
-```text
-OrdCloud Desktop
-       │ HTTPS
-       ▼
-   FastAPI API
-       │
-       ├── PostgreSQL
-       │
-       └── Object Storage
-```
-
-Possible future capabilities:
-
-- Accounts and authentication
-- Secure synchronization between devices
-- Remote object storage
-- Share links and permissions
-- Upload/download progress
-- File versioning
-- Web client
-- Mobile client
-
----
-
-## 📄 License
-
-OrdCloud is distributed under the MIT License. See [`LICENSE`](LICENSE).
-
----
-
-## 👤 Author
-
-**Ordboybro**
-
-Built as a portfolio project to practice Python, PySide6, filesystem architecture, testing, Git/GitHub and software engineering.
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [MIT License](LICENSE)
