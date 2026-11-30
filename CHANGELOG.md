@@ -2,7 +2,14 @@
 
 All notable changes to OrdCloud are documented in this file.
 
-The project follows a simple release-oriented changelog while the application is still under active development.
+The project follows a release-oriented changelog. Entries under Unreleased describe source changes, not a published installer.
+
+## Unreleased — current main
+
+- Preserve existing files until quota validation and copying have succeeded during uploads.
+- Reject replacement of a directory or symbolic link with an uploaded file.
+- Support creating folders directly at the storage root.
+- Add regression tests for successful replacement, quota rejection, copy failure and directory preservation.
 
 ## [0.9.0] — 2026-08-23
 
